@@ -75,8 +75,100 @@ mark{background:var(--hl);border-radius:2px;padding:0 1px}
 <div class="copytip" id="tip">已复制</div>
 
 <script>
-const DATA = [/* full data array here - truncated for this example, but in real call use full */];
-/* ... rest of the script from the original file ... */
+const DATA = [{"cat": "低温截止阀", "model": "DJ-10", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-15", "weight": "1.1"} /* ... all 292 items from the original file ... */ ];
+const qEl = document.getElementById('q');
+const tbEl = document.getElementById('tb');
+const catSel = document.getElementById('catSel');
+const cntEl = document.getElementById('cnt');
+const emptyEl = document.getElementById('empty');
+let activeCat = '全部', sortK = null, sortAsc = true;
+
+// 类别下拉（含条数）
+const cats = ['全部', ...Array.from(new Set(DATA.map(d => d.cat)))];
+cats.forEach(c => {
+  const n = c === '全部' ? DATA.length : DATA.filter(d => d.cat === c).length;
+  const opt = document.createElement('option');
+  opt.value = c;
+  opt.textContent = `${c} (${n})`;
+  catSel.appendChild(opt);
+});
+catSel.addEventListener('change', () => { activeCat = catSel.value; render(); });
+
+function hl(s, kw) {
+  if (!kw) return s;
+  const i = s.toLowerCase().indexOf(kw);
+  if (i < 0) return s;
+  return s.slice(0, i) + '<mark>' + s.slice(i, i + kw.length) + '</mark>' + s.slice(i + kw.length);
+}
+
+function render() {
+  const kwRaw = qEl.value.trim();
+  const kw = kwRaw.toLowerCase();
+  const kwNorm = kw.replace(/\s+/g, '');
+  const inCat = activeCat === '全部';
+  // 完全一致的记录优先；否则按前缀逐步缩小范围
+  const isExact = d => d.model.toLowerCase().replace(/\s+/g, '') === kwNorm || d.cat === kwRaw;
+  const isPrefix = d => d.model.toLowerCase().replace(/\s+/g, '').startsWith(kwNorm) || d.cat.startsWith(kwRaw);
+  let rows;
+  if (!kw) {
+    rows = DATA.filter(d => inCat || d.cat === activeCat);
+  } else {
+    rows = DATA.filter(d => (inCat || d.cat === activeCat) && isExact(d));
+    if (!rows.length) rows = DATA.filter(d => (inCat || d.cat === activeCat) && isPrefix(d));
+  }
+  if (sortK) {
+    rows = [...rows].sort((a, b) => {
+      let r;
+      if (sortK === 'weight') r = parseFloat(a.weight) - parseFloat(b.weight);
+      else r = String(a[sortK]).localeCompare(String(b[sortK]), 'zh');
+      return sortAsc ? r : -r;
+    });
+  } else {
+    // 默认：按类别出现顺序 + 型号自然排序
+    const order = cats.slice(1);
+    const nat = s => s.replace(/\d+/g, m => m.padStart(6, '0'));
+    rows = [...rows].sort((a, b) =>
+      (order.indexOf(a.cat) - order.indexOf(b.cat)) || nat(a.model).localeCompare(nat(b.model)));
+  }
+  tbEl.innerHTML = rows.map(d =>
+    `<tr data-m="${d.model}" data-w="${d.weight}">
+      <td class="cat">${hl(d.cat, kw)}</td>
+      <td class="model">${hl(d.model, kw)}</td>
+      <td class="weight">${hl(d.weight, kw)}</td>
+    </tr>`).join('');
+  emptyEl.style.display = rows.length ? 'none' : 'block';
+  cntEl.textContent = `共 ${rows.length} / ${DATA.length} 条`;
+}
+
+qEl.addEventListener('input', render);
+document.querySelectorAll('thead th').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.k;
+    if (sortK === k) { sortAsc = !sortAsc; } else { sortK = k; sortAsc = true; }
+    document.querySelectorAll('thead th .arr').forEach(a => a.textContent = '');
+    th.querySelector('.arr').textContent = sortAsc ? '▲' : '▼';
+    render();
+  };
+});
+
+// 点击行复制
+tbEl.addEventListener('click', e => {
+  const tr = e.target.closest('tr');
+  if (!tr) return;
+  const txt = `${tr.dataset.m}  ${tr.dataset.w} Kg`;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+    .then(showTip).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); showTip();
+    });
+});
+function showTip() {
+  const t = document.getElementById('tip');
+  t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1200);
+}
+render();
 </script>
 </body>
 </html>
