@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>百图阀门重量查询</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --border:#e4e8ee;
+  --text:#1f2733; --muted:#68758a; --accent:#1a6feb;
+  --accent-weak:#e8f1fe; --hl:#ffe58f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 60px}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:28px;font-weight:700;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:15px;margin-top:4px}
+.searchbar{position:relative;margin:18px 0 12px}
+.searchbar input{width:100%;padding:16px 50px 16px 18px;font-size:21px;font-weight:600;border:2px solid var(--border);border-radius:12px;outline:none;transition:border .15s;background:var(--card);letter-spacing:.5px}
+.searchbar input:focus{border-color:var(--accent)}
+.searchbar .icon{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:22px;pointer-events:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.toolbar select{appearance:none;-webkit-appearance:none;padding:10px 40px 10px 14px;font-size:16px;font-weight:600;border:2px solid var(--border);border-radius:12px;background:var(--card) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2368758a' d='M6 9L1 4h10z'/%3E%3C/svg%3E") no-repeat right 14px center;outline:none;cursor:pointer;color:var(--text);letter-spacing:.5px;min-width:220px}
+.toolbar select:focus{border-color:var(--accent)}
+.count{margin-left:auto;font-size:15px;color:var(--muted);font-weight:600}
+table{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(20,40,80,.06)}
+thead th:nth-child(1),tbody td:nth-child(1){width:33.33%}
+thead th:nth-child(2),tbody td:nth-child(2){width:33.34%}
+thead th:nth-child(3),tbody td:nth-child(3){width:33.33%}
+thead th{background:#eef2f7;text-align:center;padding:12px 16px;font-size:15px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);position:sticky;top:0;cursor:pointer;white-space:nowrap}
+thead th:hover{color:var(--accent)}
+thead th .arr{font-size:11px;margin-left:4px;opacity:.7}
+tbody td{padding:11px 16px;border-bottom:1px solid #f0f3f7;font-size:18px;text-align:center}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover{background:var(--accent-weak)}
+td.model{font-family:inherit;font-weight:600;white-space:nowrap}
+td.weight{text-align:center;font-family:inherit;font-weight:700;color:#c0392b;white-space:nowrap;font-size:18px}
+td.cat{font-size:16px;color:var(--muted)}
+.group-head td{background:#f7f9fc;font-weight:700;color:var(--accent);font-size:15px;padding:7px 16px}
+mark{background:var(--hl);border-radius:2px;padding:0 1px}
+.empty{text-align:center;color:var(--muted);padding:48px 0;font-size:18px}
+.copytip{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(20px);background:#1f2733;color:#fff;padding:10px 20px;border-radius:8px;font-size:15px;opacity:0;transition:all .25s;pointer-events:none}
+.copytip.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sortinfo{font-size:13px;color:var(--muted)}
+@media (max-width:600px){ body{padding:12px 8px 40px} thead th,tbody td{padding:10px 10px;font-size:16px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>百图阀门重量查询</h1>
+  <div class="sub">每输入一个字符实时缩小范围；型号输完整后只显示完全一致的记录 · 点击行可复制</div>
+
+  <div class="searchbar">
+    <input id="q" type="text" placeholder="请输入产品型号或类别" autocomplete="off">
+    <span class="icon">&#128269;</span>
+  </div>
+
+  <div class="toolbar">
+    <select id="catSel"></select>
+    <span class="count" id="cnt">共 292 / 292 条</span>
+  </div>
+
+  <table>
+    <thead><tr>
+      <th data-k="cat">产品类别<span class="arr"></span></th>
+      <th data-k="model">产品型号<span class="arr"></span></th>
+      <th data-k="weight">重量 (Kg)<span class="arr"></span></th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+
+  <div class="empty" id="empty" style="display:none">没有以此开头的记录 —— 请核对型号（如 DJ-25 而非 DJ25）</div>
+</div>
+<div class="copytip" id="tip">已复制</div>
+
+<script>
+const DATA = [{"cat": "低温截止阀", "model": "DJ-10", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-15", "weight": "1.1"}, {"cat": "低温截止阀", "model": "DJ-20", "weight": "1.5"}, {"cat": "低温截止阀", "model": "DJ-25", "weight": "2.1"}, {"cat": "低温截止阀", "model": "DJ-32", "weight": "2.8"}, {"cat": "低温截止阀", "model": "DJ-40", "weight": "4"}, {"cat": "低温截止阀", "model": "DJ-50", "weight": "5.2"}, {"cat": "低温截止阀", "model": "DJ-15P", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-20P", "weight": "1.3"}, {"cat": "低温截止阀", "model": "DJ-25P", "weight": "1.9"}, {"cat": "低温截止阀", "model": "DJ-10(G)", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-15(G)", "weight": "1.1"}, {"cat": "低温截止阀", "model": "DJ-20(G)", "weight": "1.5"}, {"cat": "低温截止阀", "model": "DJ-25(G)", "weight": "2.1"}, {"cat": "低温截止阀", "model": "DJ-32(G)", "weight": "2.8"}, {"cat": "低温截止阀", "model": "DJ-40(G)", "weight": "4"}, {"cat": "低温截止阀", "model": "DJ-50(G)", "weight": "5.2"}, {"cat": "低温截止阀", "model": "DJ-10A", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-15A", "weight": "1.1"}, {"cat": "低温截止阀", "model": "DJ-20A", "weight": "1.5"}, {"cat": "低温截止阀", "model": "DJ-25A", "weight": "2.1"}, {"cat": "低温截止阀", "model": "DJ-32A", "weight": "2.8"}, {"cat": "低温截止阀", "model": "DJ-40A", "weight": "4"}, {"cat": "低温截止阀", "model": "DJ-50A", "weight": "5.2"}, {"cat": "低温截止阀", "model": "DJ-15K", "weight": "1.1"}, {"cat": "低温截止阀", "model": "DJ-20K", "weight": "1.5"}, {"cat": "低温截止阀", "model": "DJ-25K", "weight": "2.1"}, {"cat": "低温截止阀", "model": "DJ-32K", "weight": "2.8"}, {"cat": "低温截止阀", "model": "DJ-40K", "weight": "4"}, {"cat": "低温截止阀", "model": "DJ-50K", "weight": "5.2"}, {"cat": "低温截止阀", "model": "DJ-10G", "weight": "0.7"}, {"cat": "低温截止阀", "model": "DJ-15G", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-20G", "weight": "1.3"}, {"cat": "低温截止阀", "model": "DJ-25G", "weight": "1.8"}, {"cat": "低温截止阀", "model": "DJ-32G", "weight": "2.5"}, {"cat": "低温截止阀", "model": "DJ-40G", "weight": "3.6"}, {"cat": "低温截止阀", "model": "DJ-50G", "weight": "4.9"}, {"cat": "低温截止阀", "model": "DJ-10GY", "weight": "0.7"}, {"cat": "低温截止阀", "model": "DJ-15GY", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-20GY", "weight": "1.3"}, {"cat": "低温截止阀", "model": "DJ-25GY", "weight": "1.8"}, {"cat": "低温截止阀", "model": "DJ-32GY", "weight": "2.5"}, {"cat": "低温截止阀", "model": "DJ-40GY", "weight": "3.6"}, {"cat": "低温截止阀", "model": "DJ-50GY", "weight": "4.9"}, {"cat": "低温截止阀", "model": "DJ-10GA", "weight": "0.7"}, {"cat": "低温截止阀", "model": "DJ-15GA", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-20GA", "weight": "1.3"}, {"cat": "低温截止阀", "model": "DJ-25GA", "weight": "1.8"}, {"cat": "低温截止阀", "model": "DJ-32GA", "weight": "2.5"}, {"cat": "低温截止阀", "model": "DJ-40GA", "weight": "3.6"}, {"cat": "低温截止阀", "model": "DJ-50GA", "weight": "4.9"}, {"cat": "低温截止阀", "model": "DJ-15GK", "weight": "0.9"}, {"cat": "低温截止阀", "model": "DJ-20GK", "weight": "1.3"}, {"cat": "低温截止阀", "model": "DJ-25GK", "weight": "1.8"}, {"cat": "低温截止阀", "model": "DJ-32GK", "weight": "2.5"}, {"cat": "低温截止阀", "model": "DJ-40GK", "weight": "3.6"}, {"cat": "低温截止阀", "model": "DJ-50GK", "weight": "4.9"}, {"cat": "低温截止阀", "model": "DJ-65.001", "weight": "8"}, {"cat": "低温截止阀", "model": "DJ-80.001", "weight": "12.3"}, {"cat": "低温截止阀", "model": "DJ-100.001", "weight": "20.2"}, {"cat": "低温截止阀", "model": "DJ-65B.001", "weight": "8"}, {"cat": "低温截止阀", "model": "DJ-80B.001", "weight": "12.3"}, {"cat": "低温截止阀", "model": "DJ-100B.001", "weight": "20.2"}, {"cat": "低温截止阀", "model": "DJ-65G.001", "weight": "7.5"}, {"cat": "低温截止阀", "model": "DJ-80G.001", "weight": "11.3"}, {"cat": "低温截止阀", "model": "DJ-100G.001", "weight": "18.7"}, {"cat": "低温截止阀", "model": "DJ-150A1", "weight": "75"}, {"cat": "低温止回阀", "model": "DH-10", "weight": "0.6"}, {"cat": "低温止回阀", "model": "DH-15", "weight": "0.7"}, {"cat": "低温止回阀", "model": "DH-20", "weight": "1.1"}, {"cat": "低温止回阀", "model": "DH-25", "weight": "1.4"}, {"cat": "低温止回阀", "model": "DH-32", "weight": "2"}, {"cat": "低温止回阀", "model": "DH-40", "weight": "2.8"}, {"cat": "低温止回阀", "model": "DH-50", "weight": "4.4"}, {"cat": "低温止回阀", "model": "DH-10Y", "weight": "0.6"}, {"cat": "低温止回阀", "model": "DH-15Y", "weight": "0.7"}, {"cat": "低温止回阀", "model": "DH-20Y", "weight": "1.1"}, {"cat": "低温止回阀", "model": "DH-25Y", "weight": "1.4"}, {"cat": "低温止回阀", "model": "DH-32Y", "weight": "2"}, {"cat": "低温止回阀", "model": "DH-40Y", "weight": "2.8"}, {"cat": "低温止回阀", "model": "DH-50Y", "weight": "4.4"}, {"cat": "低温止回阀", "model": "DH-10A", "weight": "0.6"}, {"cat": "低温止回阀", "model": "DH-15A", "weight": "0.7"}, {"cat": "低温止回阀", "model": "DH-20A", "weight": "1.1"}, {"cat": "低温止回阀", "model": "DH-25A", "weight": "1.4"}, {"cat": "低温止回阀", "model": "DH-32A", "weight": "2"}, {"cat": "低温止回阀", "model": "DH-40A", "weight": "2.8"}, {"cat": "低温止回阀", "model": "DH-50A", "weight": "4.4"}, {"cat": "低温止回阀", "model": "DH-15K", "weight": "0.7"}, {"cat": "低温止回阀", "model": "DH-20K", "weight": "1.1"}, {"cat": "低温止回阀", "model": "DH-25K", "weight": "1.4"}, {"cat": "低温止回阀", "model": "DH-32K", "weight": "2"}, {"cat": "低温止回阀", "model": "DH-40K", "weight": "2.8"}, {"cat": "低温止回阀", "model": "DH-50K", "weight": "4.4"}, {"cat": "低温止回阀", "model": "DHX-15", "weight": "0.5"}, {"cat": "低温止回阀", "model": "DHX-25", "weight": "0.82"}, {"cat": "低温止回阀", "model": "DHX-40", "weight": "1.78"}, {"cat": "低温止回阀", "model": "DH-65.001", "weight": "6.5"}, {"cat": "低温止回阀", "model": "DH-80.001", "weight": "9.5"}, {"cat": "低温止回阀", "model": "DH-100.001", "weight": "15.6"}, {"cat": "低温止回阀", "model": "DH-65B.001", "weight": "6.5"}, {"cat": "低温止回阀", "model": "DH-80B.001", "weight": "9.5"}, {"cat": "低温止回阀", "model": "DH-100B.001", "weight": "15.6"}, {"cat": "低温止回阀", "model": "DH-150", "weight": "68"}, {"cat": "低温紧急切断阀", "model": "DJQ-15B2", "weight": "6.2"}, {"cat": "低温紧急切断阀", "model": "DJQ-20B2", "weight": "6.4"}, {"cat": "低温紧急切断阀", "model": "DJQ-25B2", "weight": "6.7"}, {"cat": "低温紧急切断阀", "model": "DJQ-32B2", "weight": "7.9"}, {"cat": "低温紧急切断阀", "model": "DJQ-40B2", "weight": "12.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-50B2", "weight": "14"}, {"cat": "低温紧急切断阀", "model": "DJQ-15Y2", "weight": "6.2"}, {"cat": "低温紧急切断阀", "model": "DJQ-20Y2", "weight": "6.4"}, {"cat": "低温紧急切断阀", "model": "DJQ-25Y2", "weight": "6.7"}, {"cat": "低温紧急切断阀", "model": "DJQ-32Y2", "weight": "7.9"}, {"cat": "低温紧急切断阀", "model": "DJQ-40Y2", "weight": "12.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-50Y2", "weight": "14"}, {"cat": "低温紧急切断阀", "model": "DJQ-15A2", "weight": "6.2"}, {"cat": "低温紧急切断阀", "model": "DJQ-20A2", "weight": "6.4"}, {"cat": "低温紧急切断阀", "model": "DJQ-25A2", "weight": "6.7"}, {"cat": "低温紧急切断阀", "model": "DJQ-32A2", "weight": "7.9"}, {"cat": "低温紧急切断阀", "model": "DJQ-40A2", "weight": "12.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-50A2", "weight": "14"}, {"cat": "低温紧急切断阀", "model": "DJQ-15K2", "weight": "6.2"}, {"cat": "低温紧急切断阀", "model": "DJQ-20K2", "weight": "6.4"}, {"cat": "低温紧急切断阀", "model": "DJQ-25K2", "weight": "6.7"}, {"cat": "低温紧急切断阀", "model": "DJQ-32K2", "weight": "7.9"}, {"cat": "低温紧急切断阀", "model": "DJQ-40K2", "weight": "12.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-50K2", "weight": "14"}, {"cat": "低温紧急切断阀", "model": "DJQ-65B2.001", "weight": "19.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-80B2.001", "weight": "42.3"}, {"cat": "低温紧急切断阀", "model": "DJQ-100B2.001", "weight": "47.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-65C2.001", "weight": "19.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-80C2.001", "weight": "42.3"}, {"cat": "低温紧急切断阀", "model": "DJQ-100C2.001", "weight": "47.5"}, {"cat": "低温紧急切断阀", "model": "DJQ-150", "weight": "110"}, {"cat": "低温紧急切断阀", "model": "DJQC-15", "weight": "5.74"}, {"cat": "低温紧急切断阀", "model": "DJQC-20", "weight": "5.95"}, {"cat": "低温紧急切断阀", "model": "DJQC-25", "weight": "6.25"}, {"cat": "低温升压调压阀", "model": "DYS-15B", "weight": "1.63"}, {"cat": "低温升压调压阀", "model": "DYS-15B1", "weight": "1.63"}, {"cat": "低温升压调压阀", "model": "DYS-15B2", "weight": "1.63"}, {"cat": "低温升压调压阀", "model": "DYS-20", "weight": "5.2"}, {"cat": "低温升压调压阀", "model": "DYS-20A1", "weight": "5.2"}, {"cat": "低温升压调压阀", "model": "DYS-25", "weight": "5.5"}, {"cat": "低温升压调压阀", "model": "DYS-25A1", "weight": "5.5"}, {"cat": "低温升压调压阀", "model": "DYS-25A2", "weight": "5.5"}, {"cat": "低温升压调压阀", "model": "DYS-40", "weight": "11.7"}, {"cat": "低温升压调压阀", "model": "DYS-40A1", "weight": "11.7"}, {"cat": "低温升压调压阀", "model": "DYS-40A3", "weight": "11.7"}, {"cat": "低温升压调压阀", "model": "DYS-40A4", "weight": "11.7"}, {"cat": "低温升压调压阀", "model": "DYS-50", "weight": "12.1"}, {"cat": "低温升压调压阀", "model": "DYS-50A", "weight": "12.1"}, {"cat": "低温降压调压阀", "model": "DYJ-15", "weight": "1.2"}, {"cat": "低温降压调压阀", "model": "DYJ-15A2", "weight": "1.2"}, {"cat": "低温降压调压阀", "model": "DYJ-15A3", "weight": "1.2"}, {"cat": "低温降压调压阀", "model": "DYJ-15A4", "weight": "1.2"}, {"cat": "低温降压调压阀", "model": "DYJ-25", "weight": "5.2"}, {"cat": "低温降压调压阀", "model": "DYJ-25A", "weight": "5.2"}, {"cat": "低温降压调压阀", "model": "DYJ-25A1", "weight": "5.2"}, {"cat": "低温降压调压阀", "model": "DYJ-40", "weight": "11.3"}, {"cat": "低温降压调压阀", "model": "DYJ-40A", "weight": "11.3"}, {"cat": "低温降压调压阀", "model": "DYJ-50", "weight": "11.6"}, {"cat": "低温降压调压阀", "model": "DYJ-50A", "weight": "11.6"}, {"cat": "低温三通球阀", "model": "DQS-15", "weight": "2.4"}, {"cat": "低温三通球阀", "model": "DQS-15F", "weight": "2.4"}, {"cat": "低温三通球阀", "model": "DQS-25.002", "weight": "5.3"}, {"cat": "低温三通球阀", "model": "DQS-25C13", "weight": "6.2"}, {"cat": "低温三通球阀", "model": "DQS-25S11", "weight": "5.9"}, {"cat": "低温安全阀", "model": "DA-10", "weight": "0.49"}, {"cat": "低温安全阀", "model": "DA-10A", "weight": "0.49"}, {"cat": "低温安全阀", "model": "DA-10C2", "weight": "0.49"}, {"cat": "低温安全阀", "model": "DA-15", "weight": "0.66"}, {"cat": "低温安全阀", "model": "DA-15A", "weight": "0.66"}, {"cat": "低温安全阀", "model": "DA-15A1", "weight": "0.66"}, {"cat": "低温安全阀", "model": "DA-15A3", "weight": "0.66"}, {"cat": "低温安全阀", "model": "DA-25", "weight": "1.5"}, {"cat": "低温安全阀", "model": "DA-25A", "weight": "1.5"}, {"cat": "低温安全阀", "model": "DA-25A2", "weight": "1.5"}, {"cat": "低温安全阀", "model": "DA-25A3", "weight": "1.5"}, {"cat": "低温安全阀", "model": "DA-25A4", "weight": "1.5"}, {"cat": "低温安全阀", "model": "DA22F-40P(15B)", "weight": "0.75"}, {"cat": "低温安全阀", "model": "DA22F-40P(15B1)", "weight": "0.75"}, {"cat": "低温安全阀", "model": "DA22F-40P(15B2)", "weight": "0.75"}, {"cat": "低温安全阀", "model": "DA22F-40P(20C)", "weight": "0.84"}, {"cat": "低温安全阀", "model": "DA22F-40P(20C1)", "weight": "0.84"}, {"cat": "低温安全阀", "model": "DA22F-40P(20C2)", "weight": "0.84"}, {"cat": "低温安全阀", "model": "DA22F-40P(25B)", "weight": "1.26"}, {"cat": "低温安全阀", "model": "DA22F-40P(25B1)", "weight": "1.26"}, {"cat": "低温安全阀", "model": "DA22F-40P(25B2)", "weight": "1.26"}, {"cat": "低温安全阀", "model": "DA22F-40P(10C)", "weight": "0.89"}, {"cat": "低温安全阀", "model": "DA22F-40P(10C1)", "weight": "0.89"}, {"cat": "低温安全阀", "model": "DA22F-40P(10C2)", "weight": "0.89"}, {"cat": "低温安全阀", "model": "DA22F-40P(15C)", "weight": "0.89"}, {"cat": "低温安全阀", "model": "DA22F-40P(15C1)", "weight": "0.89"}, {"cat": "低温安全阀", "model": "DA22F-40P(15C2)", "weight": "0.89"}, {"cat": "低温安全阀", "model": "DA22F-40P(25C)", "weight": "1.38"}, {"cat": "低温安全阀", "model": "DA22F-40P(25C1)", "weight": "1.38"}, {"cat": "低温安全阀", "model": "DA22F-40P(25C2)", "weight": "1.38"}, {"cat": "低温安全阀", "model": "DA22F-40P(32C)", "weight": "3.08"}, {"cat": "低温安全阀", "model": "DA22F-40P(32C1)", "weight": "3.08"}, {"cat": "低温安全阀", "model": "DA22F-40P(32C2)", "weight": "3.08"}, {"cat": "低温安全阀", "model": "DA22Y-40P(40)", "weight": "7"}, {"cat": "低温安全阀", "model": "DA22Y-40P(40A)", "weight": "7"}, {"cat": "低温安全阀", "model": "DA22Y-40P(50)", "weight": "7"}, {"cat": "低温安全阀", "model": "DA22Y-40P(50A)", "weight": "7"}, {"cat": "低温安全阀", "model": "DGA-10.A01", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-10.A02", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-10.A03", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-15.A01", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-15.A02", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-15.A03", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-20.A01", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-20.A02", "weight": "4.76"}, {"cat": "低温安全阀", "model": "DGA-20.A03", "weight": "4.76"}, {"cat": "低温过滤阀", "model": "DGF-10", "weight": "0.6"}, {"cat": "低温过滤阀", "model": "DGF-15", "weight": "0.7"}, {"cat": "低温过滤阀", "model": "DGF-20", "weight": "0.9"}, {"cat": "低温过滤阀", "model": "DGF-25", "weight": "1.2"}, {"cat": "低温过滤阀", "model": "DGF-32", "weight": "1.8"}, {"cat": "低温过滤阀", "model": "DGF-40", "weight": "2.7"}, {"cat": "低温过滤阀", "model": "DGF-50", "weight": "3.9"}, {"cat": "低温过滤阀", "model": "DGF-10Y", "weight": "0.6"}, {"cat": "低温过滤阀", "model": "DGF-15Y", "weight": "0.7"}, {"cat": "低温过滤阀", "model": "DGF-20Y", "weight": "0.9"}, {"cat": "低温过滤阀", "model": "DGF-25Y", "weight": "1.2"}, {"cat": "低温过滤阀", "model": "DGF-32Y", "weight": "1.8"}, {"cat": "低温过滤阀", "model": "DGF-40Y", "weight": "2.7"}, {"cat": "低温过滤阀", "model": "DGF-50Y", "weight": "3.9"}, {"cat": "低温过滤阀", "model": "DGF-10A", "weight": "0.6"}, {"cat": "低温过滤阀", "model": "DGF-15A", "weight": "0.7"}, {"cat": "低温过滤阀", "model": "DGF-20A", "weight": "0.9"}, {"cat": "低温过滤阀", "model": "DGF-25A", "weight": "1.2"}, {"cat": "低温过滤阀", "model": "DGF-32A", "weight": "1.8"}, {"cat": "低温过滤阀", "model": "DGF-40A", "weight": "2.7"}, {"cat": "低温过滤阀", "model": "DGF-50A", "weight": "3.9"}, {"cat": "低温过滤阀", "model": "DGF-15K", "weight": "0.7"}, {"cat": "低温过滤阀", "model": "DGF-20K", "weight": "0.9"}, {"cat": "低温过滤阀", "model": "DGF-25K", "weight": "1.2"}, {"cat": "低温过滤阀", "model": "DGF-32K", "weight": "1.8"}, {"cat": "低温过滤阀", "model": "DGF-40K", "weight": "2.7"}, {"cat": "低温过滤阀", "model": "DGF-50K", "weight": "3.9"}, {"cat": "低温过滤阀", "model": "DGF-65.001", "weight": "5.9"}, {"cat": "低温过滤阀", "model": "DGF-80.001", "weight": "8.5"}, {"cat": "低温过滤阀", "model": "DGF-100.001", "weight": "14.1"}, {"cat": "低温过滤阀", "model": "DGF-65B.001", "weight": "5.9"}, {"cat": "低温过滤阀", "model": "DGF-80B.001", "weight": "8.5"}, {"cat": "低温过滤阀", "model": "DGF-100B.001", "weight": "14.1"}, {"cat": "真空夹套低温截止阀", "model": "DZJ-15", "weight": "2.2"}, {"cat": "真空夹套低温截止阀", "model": "DZJ-25", "weight": "3.61"}, {"cat": "真空夹套低温截止阀", "model": "DZJ-32", "weight": "5.33"}, {"cat": "真空夹套低温截止阀", "model": "DZJ-40", "weight": "6.85"}, {"cat": "真空夹套低温截止阀", "model": "DZJ-50", "weight": "9.5"}, {"cat": "真空夹套低温止回阀", "model": "DZH-15C1", "weight": "1.8"}, {"cat": "真空夹套低温止回阀", "model": "DZH-25C", "weight": "3.17"}, {"cat": "真空夹套低温止回阀", "model": "DZH-32C", "weight": "4.78"}, {"cat": "真空夹套低温止回阀", "model": "DZH-40C", "weight": "5.85"}, {"cat": "真空夹套低温止回阀", "model": "DZH-50C", "weight": "8.8"}, {"cat": "真空夹套低温紧急切断阀", "model": "DZQ-15C", "weight": "5.8"}, {"cat": "真空夹套低温紧急切断阀", "model": "DZQ-25C", "weight": "7.2"}, {"cat": "真空夹套低温紧急切断阀", "model": "DZQ-32C", "weight": "10"}, {"cat": "真空夹套低温紧急切断阀", "model": "DZQ-40C", "weight": "13"}, {"cat": "真空夹套低温紧急切断阀", "model": "DZQ-50C", "weight": "16"}, {"cat": "低温高压截止阀(-196℃)", "model": "DGJ-08", "weight": "3.5"}, {"cat": "低温高压截止阀(-196℃)", "model": "DGJ-10", "weight": "3.5"}, {"cat": "低温高压截止阀(-196℃)", "model": "DGJ-15", "weight": "3.5"}, {"cat": "低温高压截止阀(-196℃)", "model": "DGJ-20", "weight": "7"}, {"cat": "低温高压截止阀(-196℃)", "model": "DGJ-25", "weight": "7"}, {"cat": "低温高压截止阀(-40℃)", "model": "DGJ-15G", "weight": "3"}, {"cat": "低温高压截止阀(-40℃)", "model": "DGJ-20G", "weight": "4.85"}, {"cat": "低温高压截止阀(-40℃)", "model": "DGJ-20BG", "weight": "2.95"}, {"cat": "低温高压截止阀(-40℃)", "model": "DGJ-25G", "weight": "4.8"}, {"cat": "低温高压止回阀", "model": "DGH-10", "weight": "2.5"}, {"cat": "低温高压止回阀", "model": "DGH-15", "weight": "2.5"}, {"cat": "低温高压止回阀", "model": "DGH-20", "weight": "2.17"}, {"cat": "低温高压止回阀", "model": "DGH-25", "weight": "4.5"}, {"cat": "低温高压紧急切断阀", "model": "DGQ-10", "weight": "11.3"}, {"cat": "低温高压紧急切断阀", "model": "DGQ-15", "weight": "11.25"}, {"cat": "低温高压紧急切断阀", "model": "DGQ-20", "weight": "11.2"}, {"cat": "低温高压紧急切断阀", "model": "DGQ-25", "weight": "15.79"}, {"cat": "低温加气枪", "model": "DCJ-25", "weight": "7"}, {"cat": "低温加气枪", "model": "DCJ-25A", "weight": "7"}, {"cat": "低温加气枪", "model": "DCJ-25B", "weight": "7"}, {"cat": "低温回气接头", "model": "DHJ-10", "weight": "0.75"}, {"cat": "低温回气接头", "model": "DHJ-10B", "weight": "0.75"}, {"cat": "低温回气接头", "model": "DHJ-10A", "weight": "1.03"}, {"cat": "低温回气接头", "model": "DHJ-10A1", "weight": "1.03"}, {"cat": "低温组合式充灌阀", "model": "DJC-40", "weight": "11.4"}, {"cat": "低温组合式充灌阀", "model": "DJC-40B", "weight": "11.4"}, {"cat": "低温组合式充灌阀", "model": "DJC-40C", "weight": "11.4"}, {"cat": "旋卡座", "model": "DXK-40", "weight": "1.9"}, {"cat": "拉断阀", "model": "LDQ-25B", "weight": "1.9"}, {"cat": "拉断阀", "model": "LDQ-25B2", "weight": "1.78"}];
+const qEl = document.getElementById('q');
+const tbEl = document.getElementById('tb');
+const catSel = document.getElementById('catSel');
+const cntEl = document.getElementById('cnt');
+const emptyEl = document.getElementById('empty');
+let activeCat = '全部', sortK = null, sortAsc = true;
+
+// 类别下拉（含条数）
+const cats = ['全部', ...Array.from(new Set(DATA.map(d => d.cat)))];
+cats.forEach(c => {
+  const n = c === '全部' ? DATA.length : DATA.filter(d => d.cat === c).length;
+  const opt = document.createElement('option');
+  opt.value = c;
+  opt.textContent = `${c} (${n})`;
+  catSel.appendChild(opt);
+});
+catSel.addEventListener('change', () => { activeCat = catSel.value; render(); });
+
+function hl(s, kw) {
+  if (!kw) return s;
+  const i = s.toLowerCase().indexOf(kw);
+  if (i < 0) return s;
+  return s.slice(0, i) + '<mark>' + s.slice(i, i + kw.length) + '</mark>' + s.slice(i + kw.length);
+}
+
+function render() {
+  const kwRaw = qEl.value.trim();
+  const kw = kwRaw.toLowerCase();
+  const kwNorm = kw.replace(/\s+/g, '');
+  const inCat = activeCat === '全部';
+  // 完全一致的记录优先；否则按前缀逐步缩小范围
+  const isExact = d => d.model.toLowerCase().replace(/\s+/g, '') === kwNorm || d.cat === kwRaw;
+  const isPrefix = d => d.model.toLowerCase().replace(/\s+/g, '').startsWith(kwNorm) || d.cat.startsWith(kwRaw);
+  let rows;
+  if (!kw) {
+    rows = DATA.filter(d => inCat || d.cat === activeCat);
+  } else {
+    rows = DATA.filter(d => (inCat || d.cat === activeCat) && isExact(d));
+    if (!rows.length) rows = DATA.filter(d => (inCat || d.cat === activeCat) && isPrefix(d));
+  }
+  if (sortK) {
+    rows = [...rows].sort((a, b) => {
+      let r;
+      if (sortK === 'weight') r = parseFloat(a.weight) - parseFloat(b.weight);
+      else r = String(a[sortK]).localeCompare(String(b[sortK]), 'zh');
+      return sortAsc ? r : -r;
+    });
+  } else {
+    // 默认：按类别出现顺序 + 型号自然排序
+    const order = cats.slice(1);
+    const nat = s => s.replace(/\d+/g, m => m.padStart(6, '0'));
+    rows = [...rows].sort((a, b) =>
+      (order.indexOf(a.cat) - order.indexOf(b.cat)) || nat(a.model).localeCompare(nat(b.model)));
+  }
+  tbEl.innerHTML = rows.map(d =>
+    `<tr data-m="${d.model}" data-w="${d.weight}">
+      <td class="cat">${hl(d.cat, kw)}</td>
+      <td class="model">${hl(d.model, kw)}</td>
+      <td class="weight">${hl(d.weight, kw)}</td>
+    </tr>`).join('');
+  emptyEl.style.display = rows.length ? 'none' : 'block';
+  cntEl.textContent = `共 ${rows.length} / ${DATA.length} 条`;
+}
+
+qEl.addEventListener('input', render);
+document.querySelectorAll('thead th').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.k;
+    if (sortK === k) { sortAsc = !sortAsc; } else { sortK = k; sortAsc = true; }
+    document.querySelectorAll('thead th .arr').forEach(a => a.textContent = '');
+    th.querySelector('.arr').textContent = sortAsc ? '▲' : '▼';
+    render();
+  };
+});
+
+// 点击行复制
+tbEl.addEventListener('click', e => {
+  const tr = e.target.closest('tr');
+  if (!tr) return;
+  const txt = `${tr.dataset.m}  ${tr.dataset.w} Kg`;
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+    .then(showTip).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); showTip();
+    });
+});
+function showTip() {
+  const t = document.getElementById('tip');
+  t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1200);
+}
+render();
+</script>
+</body>
+</html>
